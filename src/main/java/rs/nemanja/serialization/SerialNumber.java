@@ -22,4 +22,8 @@ public record SerialNumber(String gtin, String serial, String batch, LocalDate e
         }
     }
 
+    public boolean isExpired() {
+        return expiry.isBefore(LocalDate.now());
+    }
+
 }
