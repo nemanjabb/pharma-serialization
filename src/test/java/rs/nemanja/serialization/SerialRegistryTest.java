@@ -29,6 +29,8 @@ class SerialRegistryTest {
     void findBySerialReturnsValueWhenPresentAndEmptyWhenMissing() {
         registry.commission(sn("SN1", "B001", FUTURE));
 
+        String[] st = new String[] {"test", "test2"};
+
         assertTrue(registry.findBySerial("SN1").isPresent());
         assertTrue(registry.findBySerial("UNKNOWN").isEmpty());
     }

@@ -1,13 +1,16 @@
 package rs.nemanja.serialization;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static java.util.stream.Collectors.toMap;
+
 public class SerialRegistry {
 
-    private final Map<SerialNumber, SerialStatus> statuses = new HashMap<>();
+    private final SequencedMap<SerialNumber, SerialStatus> statuses = new LinkedHashMap<>();
     private final List<SerialEvent> events = new ArrayList<>();
 
     public void commission(SerialNumber sn) {
@@ -16,7 +19,7 @@ public class SerialRegistry {
         }
 
         statuses.put(sn, SerialStatus.COMMISSIONED);
-        events.add(new SerialEvent.Commissioned(sn, Instant.now()));
+        events.add(SerialEvent.commissioned(sn));
     }
 
     public SerialStatus getStatus(SerialNumber sn) {
@@ -99,6 +102,50 @@ public class SerialRegistry {
                 .distinct()
                 .sorted()
                 .toList();
+    }
+
+    public List<SerialNumber> sortedByExpiry() {
+        return statuses.keySet().stream().sorted(Comparator.comparing(SerialNumber::expiry)).toList();
+    }
+
+    public List<SerialNumber> sortedByBatchThenSerial() {
+        return statuses.keySet().stream().sorted(Comparator.comparing(SerialNumber::batch).thenComparing(SerialNumber::serial)).toList();
+    }
+
+    public Map<String, Integer> countByBatch(){
+        Map<String, Integer> retVal = new HashMap<>();
+        for(SerialNumber sn : statuses.keySet()) {
+            retVal.merge(sn.batch(), 1, Integer::sum);
+        }
+        return retVal;
+    }
+
+    public List<SerialEvent> allEvents(){
+        return events.stream().toList();
+    }
+
+    public List<SerialNumber> expiringWithin(int days) {
+        return statuses.keySet().stream().filter( sn -> sn.expiresWithin(days) ).sorted(Comparator.comparing(SerialNumber::expiry)).toList();
+    }
+
+    public Map<String, String> serialsPerBatchAsText() {
+        return statuses.keySet().stream().collect(toMap(SerialNumber::batch, SerialNumber::serial,(a,b) -> a + ", " + b));
+    }
+
+    public Optional<SerialNumber> firstCommissioned() {
+        return Optional.ofNullable(statuses.firstEntry()).map(Map.Entry::getKey);
+    }
+
+    public Optional<SerialNumber> lastCommissioned() {
+        return Optional.ofNullable(statuses.lastEntry()).map(Map.Entry::getKey);
+    }
+
+    public Map<String, LocalDate> earliestExpiryByBatch() {
+        return statuses.keySet().stream()
+                .collect(toMap(
+                        SerialNumber::batch,
+                        SerialNumber::expiry,
+                        (a, b) -> a.isBefore(b) ? a:b));
     }
 
 }
